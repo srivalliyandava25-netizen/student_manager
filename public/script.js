@@ -1,14 +1,47 @@
-
 const form = document.getElementById("feedbackForm");
+const feedbackTable = document.getElementById("feedbackTable");
+const emptyState = document.getElementById("emptyState");
 
-// Initialize form submission if form exists
+// Display success and error messages
+function showMessage(message, type) {
+    if (!form) return;
+
+    let status = document.getElementById("feedbackStatus");
+
+    if (!status) {
+        status = document.createElement("div");
+        status.id = "feedbackStatus";
+        status.className = "feedback-status";
+        status.setAttribute("role", "status");
+        form.insertAdjacentElement("afterend", status);
+    }
+
+    status.textContent = message;
+    status.className = `feedback-status ${type}`;
+}
+
+// Submit feedback
 if (form) {
     form.addEventListener("submit", async (event) => {
         event.preventDefault();
 
         const studentName = document.getElementById("studentName").value.trim();
-        const rating = document.getElementById("rating").value;
+        const rating = Number(document.getElementById("rating").value);
         const comment = document.getElementById("comment").value.trim();
+        const submitButton = form.querySelector('button[type="submit"]');
+
+        if (!studentName || !comment || !rating) {
+            showMessage("Please complete all fields.", "error");
+            return;
+        }
+
+        if (rating < 1 || rating > 5) {
+            showMessage("Please select a valid rating.", "error");
+            return;
+        }
+
+        submitButton.disabled = true;
+        submitButton.textContent = "Submitting...";
 
         try {
             const response = await fetch("/feedback", {
@@ -18,93 +51,103 @@ if (form) {
                 },
                 body: JSON.stringify({
                     name: studentName,
-                    rating: Number(rating),
+                    rating,
                     comments: comment
                 })
             });
 
             const data = await response.json();
 
-            alert(data.message || "Request completed");
-
-            if (response.ok) {
-                form.reset();
-                // Reload feedback table after successful submission
-                loadFeedback();
+            if (!response.ok) {
+                throw new Error(data.message || "Failed to submit feedback.");
             }
+
+            form.reset();
+            showMessage("Your feedback was submitted successfully!", "success");
+
+            await loadFeedback();
+
         } catch (error) {
-            console.error("Feedback submission failed:", error);
-            alert("Unable to connect to the server. Please try again.");
+            console.error("Feedback submission error:", error);
+            showMessage(error.message || "Unable to submit feedback. Please try again.", "error");
+        } finally {
+            submitButton.disabled = false;
+            submitButton.textContent = "Submit Feedback";
         }
     });
 }
 
-// Initialize feedback loading if on feedback page
+// Load and display feedback
 async function loadFeedback() {
-    const feedbackList = document.getElementById("feedbackList");
-    const feedbackTable = document.getElementById("feedbackTable");
-    const emptyState = document.getElementById("emptyState");
+    if (!feedbackTable) return;
 
-    if (!feedbackList && !feedbackTable) return;
+    const tbody = feedbackTable.querySelector("tbody");
+
+    if (!tbody) return;
 
     try {
         const response = await fetch("/feedback");
+
+        if (!response.ok) {
+            throw new Error("Unable to load feedback.");
+        }
+
         const feedback = await response.json();
 
-        if (feedback.length === 0) {
+        tbody.innerHTML = "";
+
+        if (!Array.isArray(feedback) || feedback.length === 0) {
+            feedbackTable.style.display = "none";
+
             if (emptyState) {
                 emptyState.style.display = "block";
             }
-            if (feedbackTable) {
-                feedbackTable.style.display = "none";
-            }
-        } else {
-            if (emptyState) {
-                emptyState.style.display = "none";
-            }
-            if (feedbackTable) {
-                feedbackTable.style.display = "table";
-            }
 
-            const tbody = feedbackTable ? feedbackTable.querySelector('tbody') : null;
-
-            if (tbody) {
-                tbody.innerHTML = '';
-
-                feedback.forEach((item) => {
-                    const tr = document.createElement('tr');
-
-                    const nameTd = document.createElement('td');
-                    nameTd.textContent = item.name;
-                    nameTd.className = 'name-col';
-
-                    const ratingTd = document.createElement('td');
-                    ratingTd.textContent = item.rating + '/5';
-                    ratingTd.className = 'rating-col';
-
-                    const commentsTd = document.createElement('td');
-                    commentsTd.textContent = item.comments;
-
-                    const dateTd = document.createElement('td');
-                    const date = new Date(item.createdAt);
-                    dateTd.textContent = date.toLocaleDateString();
-
-                    tr.appendChild(nameTd);
-                    tr.appendChild(ratingTd);
-                    tr.appendChild(commentsTd);
-                    tr.appendChild(dateTd);
-                    tbody.appendChild(tr);
-                });
-            }
+            return;
         }
+
+        if (emptyState) {
+            emptyState.style.display = "none";
+        }
+
+        feedbackTable.style.display = "table";
+
+        feedback.forEach((item) => {
+            const row = document.createElement("tr");
+
+            const values = [
+                ["Name", item.name, "name-col"],
+                ["Rating", `${item.rating}/5`, "rating-col"],
+                ["Comments", item.comments, ""],
+                ["Submitted", item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A", ""]
+            ];
+
+            values.forEach(([label, value, className]) => {
+                const cell = document.createElement("td");
+                cell.textContent = value ?? "";
+                cell.setAttribute("data-label", label);
+
+                if (className) {
+                    cell.className = className;
+                }
+
+                row.appendChild(cell);
+            });
+
+            tbody.appendChild(row);
+        });
+
     } catch (error) {
-        console.error("Error loading feedback:", error);
+        console.error("Feedback loading error:", error);
+
+        feedbackTable.style.display = "none";
+
         if (emptyState) {
             emptyState.style.display = "block";
-            emptyState.querySelector('p').textContent = "Error loading feedback. Please try again.";
+            emptyState.querySelector("h3").textContent = "Unable to Load Feedback";
+            emptyState.querySelector("p").textContent = "Please refresh the page and try again.";
         }
     }
 }
 
-// Run feedback loading on page DOMContentLoaded
-document.addEventListener('DOMContentLoaded', loadFeedback);
+document.addEventListener("DOMContentLoaded", loadFeedback);

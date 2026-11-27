@@ -15,8 +15,8 @@
             Student Feedback
         </a>
         <div class="nav-links">
-            <a href="/" class="active">Home</a>
-            <a href="index.html">Submit Feedback</a>
+            <a href="/">Home</a>
+            <a href="feedback.html" class="active">Submit Feedback</a>
         </div>
     </nav>
 
@@ -26,11 +26,11 @@
         <form id="feedbackForm">
             <div class="form-group">
                 <label for="studentName">Name</label>
-                <input type="text" id="studentName" placeholder="Enter your name" required>
+                <input type="text" id="studentName" class="form-input" placeholder="Enter your name" required>
             </div>
             <div class="form-group">
                 <label for="rating">Rating</label>
-                <select id="rating" required>
+                <select id="rating" class="form-select" required>
                     <option value="">Select rating</option>
                     <option value="1">1 - Poor</option>
                     <option value="2">2 - Fair</option>
@@ -41,7 +41,7 @@
             </div>
             <div class="form-group">
                 <label for="comment">Comments</label>
-                <textarea id="comment" placeholder="Write your Feedback" required></textarea>
+                <textarea id="comment" class="form-textarea" placeholder="Write your Feedback" required></textarea>
             </div>
             <button type="submit" class="btn-submit">Submit Feedback</button>
         </form>
