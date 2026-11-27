@@ -8,36 +8,66 @@
 </head>
 <body>
 
-    <h1>All Student Feedback</h1>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <div class="logo-icon">SF</div>
+            Student Feedback
+        </a>
+        <div class="nav-links">
+            <a href="/" class="active">Home</a>
+            <a href="index.html">Submit Feedback</a>
+        </div>
+    </nav>
 
-    <div id="feedbackList"></div>
+    <!-- Feedback Form -->
+    <section class="form-section">
+        <h2>Submit Feedback</h2>
+        <form id="feedbackForm">
+            <div class="form-group">
+                <label for="studentName">Name</label>
+                <input type="text" id="studentName" placeholder="Enter your name" required>
+            </div>
+            <div class="form-group">
+                <label for="rating">Rating</label>
+                <select id="rating" required>
+                    <option value="">Select rating</option>
+                    <option value="1">1 - Poor</option>
+                    <option value="2">2 - Fair</option>
+                    <option value="3">3 - Good</option>
+                    <option value="4">4 - Very Good</option>
+                    <option value="5">5 - Excellent</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="comment">Comments</label>
+                <textarea id="comment" placeholder="Write your Feedback" required></textarea>
+            </div>
+            <button type="submit" class="btn-submit">Submit Feedback</button>
+        </form>
+    </section>
 
-    <a href="/">Submit New Feedback</a>
+    <!-- Feedback Management Section -->
+    <section class="feedback-management">
+        <div class="empty-state" id="emptyState">
+            <div class="empty-state-icon">📝</div>
+            <h3>No Feedback Yet</h3>
+            <p>Submit feedback to see it here</p>
+        </div>
+        <table class="feedback-table" id="feedbackTable">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Rating</th>
+                    <th>Comments</th>
+                    <th>Submitted</th>
+                </tr>
+            </thead>
+            <tbody>
+            </tbody>
+        </table>
+    </section>
 
-    <script>
-        async function loadFeedback() {
-            const response = await fetch("/feedback")
-            const feedback = await response.json()
-
-            const feedbackList = document.getElementById("feedbackList")
-
-            feedbackList.innerHTML = ""
-
-            feedback.forEach((item) => {
-                const feedbackElement = document.createElement("div")
-
-                feedbackElement.innerHTML = `
-                    <h3>${item.name}</h3>
-                    <p>Rating: ${item.rating}/5</p>
-                    <p>${item.comments}</p>
-                `
-
-                feedbackList.appendChild(feedbackElement)
-            })
-        }
-
-        loadFeedback()
-    </script>
-    
+    <script src="script.js"></script>
 </body>
 </html>

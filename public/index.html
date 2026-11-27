@@ -7,33 +7,56 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-    <h1>Student Feedback</h1>
-    <form id="feedbackForm">
-        <input 
-        type="text"
-        id="studentName"
-        placeholder="Enter your name"
-        required
-        >
-        <select id="rating" required>
-            <option value="">Select rating</option>
-            <option value="1">1 - Poor</option>
-            <option value="2">2 - Fair</option>
-            <option value="3">3 - Good</option>
-            <option value="4">4 - Very Good</option>
-            <option value="5">5 - Excellent</option>
-        </select>
 
-        <textarea
-            id="comment"
-            placeholder="Write your Feedback"
-            required
-            ></textarea>
+    <!-- Navigation Bar -->
+    <nav class="navbar">
+        <a href="/" class="logo">
+            <div class="logo-icon">SF</div>
+            Student Feedback
+        </a>
+        <div class="nav-links">
+            <a href="/" class="active">Home</a>
+            <a href="feedback.html">View Feedback</a>
+        </div>
+    </nav>
 
-        <button type="submit">Submit Feedback</button>
-    </form>
-    
-    <a href="feedback.html">View All Feedback</a>
+    <!-- Hero Section -->
+    <section class="hero">
+        <h1>Student Feedback System</h1>
+        <p>A modern platform for collecting and managing student feedback with simplicity and ease.</p>
+        <div class="cta-group">
+            <a href="feedback.html" class="cta-button cta-button--primary">Submit Feedback</a>
+            <a href="feedback.html" class="cta-button cta-button--secondary">View Guidelines</a>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="how-it-works">
+        <h2>How It Works</h2>
+        <div class="steps">
+            <div class="step">
+                <div class="step-number">1</div>
+                <h3>Submit Feedback</h3>
+                <p>Share your thoughts and ratings easily through our form</p>
+            </div>
+            <div class="step">
+                <div class="step-number">2</div>
+                <h3>Data Collected</h3>
+                <p>Feedback is stored securely in our database</p>
+            </div>
+            <div class="step">
+                <div class="step-number">3</div>
+                <h3>Review Insights</h3>
+                <p>Administrators can view and analyze feedback trends</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <p>&copy; 2024 Student Feedback Management System. All rights reserved.</p>
+    </footer>
+
     <script src="script.js"></script>
 </body>
 </html>
