@@ -1,135 +1,64 @@
 const form = document.getElementById("feedbackForm");
-const feedbackTable = document.getElementById("feedbackTable");
+const table = document.getElementById("feedbackTable");
 const emptyState = document.getElementById("emptyState");
 
-// Display success and error messages
 function showMessage(message, type) {
-    if (!form) return;
-
     let status = document.getElementById("feedbackStatus");
 
     if (!status) {
-        status = document.createElement("div");
+        status = document.createElement("p");
         status.id = "feedbackStatus";
-        status.className = "feedback-status";
         status.setAttribute("role", "status");
         form.insertAdjacentElement("afterend", status);
     }
 
-    status.textContent = message;
     status.className = `feedback-status ${type}`;
+    status.textContent = message;
 }
 
-// Submit feedback
-if (form) {
-    form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-
-        const studentName = document.getElementById("studentName").value.trim();
-        const rating = Number(document.getElementById("rating").value);
-        const comment = document.getElementById("comment").value.trim();
-        const submitButton = form.querySelector('button[type="submit"]');
-
-        if (!studentName || !comment || !rating) {
-            showMessage("Please complete all fields.", "error");
-            return;
-        }
-
-        if (rating < 1 || rating > 5) {
-            showMessage("Please select a valid rating.", "error");
-            return;
-        }
-
-        submitButton.disabled = true;
-        submitButton.textContent = "Submitting...";
-
-        try {
-            const response = await fetch("/feedback", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json"
-                },
-                body: JSON.stringify({
-                    name: studentName,
-                    rating,
-                    comments: comment
-                })
-            });
-
-            const data = await response.json();
-
-            if (!response.ok) {
-                throw new Error(data.message || "Failed to submit feedback.");
-            }
-
-            form.reset();
-            showMessage("Your feedback was submitted successfully!", "success");
-
-            await loadFeedback();
-
-        } catch (error) {
-            console.error("Feedback submission error:", error);
-            showMessage(error.message || "Unable to submit feedback. Please try again.", "error");
-        } finally {
-            submitButton.disabled = false;
-            submitButton.textContent = "Submit Feedback";
-        }
-    });
-}
-
-// Load and display feedback
 async function loadFeedback() {
-    if (!feedbackTable) return;
+    if (!table) return;
 
-    const tbody = feedbackTable.querySelector("tbody");
-
-    if (!tbody) return;
+    const tbody = table.querySelector("tbody");
 
     try {
-        const response = await fetch("/feedback");
+        const response = await fetch("/feedback", { cache: "no-store" });
 
         if (!response.ok) {
-            throw new Error("Unable to load feedback.");
+            throw new Error("Could not load feedback.");
         }
 
         const feedback = await response.json();
-
-        tbody.innerHTML = "";
+        tbody.replaceChildren();
 
         if (!Array.isArray(feedback) || feedback.length === 0) {
-            feedbackTable.style.display = "none";
-
-            if (emptyState) {
-                emptyState.style.display = "block";
-            }
-
+            table.style.display = "none";
+            if (emptyState) emptyState.style.display = "block";
             return;
         }
 
-        if (emptyState) {
-            emptyState.style.display = "none";
-        }
+        if (emptyState) emptyState.style.display = "none";
+        table.style.display = "table";
 
-        feedbackTable.style.display = "table";
-
-        feedback.forEach((item) => {
+        feedback.forEach(item => {
             const row = document.createElement("tr");
 
             const values = [
-                ["Name", item.name, "name-col"],
-                ["Rating", `${item.rating}/5`, "rating-col"],
-                ["Comments", item.comments, ""],
-                ["Submitted", item.createdAt ? new Date(item.createdAt).toLocaleDateString() : "N/A", ""]
+                ["Name", item.name ?? item.studentName ?? "Unknown"],
+                ["Rating", `${item.rating ?? 0}/5`],
+                ["Comments", item.comments ?? item.comment ?? ""],
+                ["Submitted", item.createdAt
+                    ? new Date(item.createdAt).toLocaleDateString()
+                    : "N/A"]
             ];
 
-            values.forEach(([label, value, className]) => {
+            values.forEach(([label, value], index) => {
                 const cell = document.createElement("td");
-                cell.textContent = value ?? "";
-                cell.setAttribute("data-label", label);
+                cell.textContent = value;
+                cell.dataset.label = label;
 
-                if (className) {
-                    cell.className = className;
-                }
+                if (index === 0) cell.classList.add("name-col");
+                if (index === 1) cell.classList.add("rating-col");
 
                 row.appendChild(cell);
             });
@@ -138,16 +67,61 @@ async function loadFeedback() {
         });
 
     } catch (error) {
-        console.error("Feedback loading error:", error);
+        console.error("Loading feedback failed:", error);
 
-        feedbackTable.style.display = "none";
+        table.style.display = "none";
 
         if (emptyState) {
             emptyState.style.display = "block";
             emptyState.querySelector("h3").textContent = "Unable to Load Feedback";
-            emptyState.querySelector("p").textContent = "Please refresh the page and try again.";
+            emptyState.querySelector("p").textContent = error.message;
         }
     }
+}
+
+if (form) {
+    form.addEventListener("submit", async event => {
+        event.preventDefault();
+
+        const name = document.getElementById("studentName").value.trim();
+        const rating = Number(document.getElementById("rating").value);
+        const comments = document.getElementById("comment").value.trim();
+
+        if (!name || !comments || !Number.isInteger(rating) || rating < 1 || rating > 5) {
+            showMessage("Please enter your name, select a rating and write your comments.", "error");
+            return;
+        }
+
+        const button = form.querySelector('button[type="submit"]');
+        button.disabled = true;
+        button.textContent = "Submitting...";
+
+        try {
+            const response = await fetch("/feedback", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, rating, comments })
+            });
+
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(data.message || "Feedback submission failed.");
+            }
+
+            form.reset();
+            showMessage("Feedback submitted successfully!", "success");
+
+            await loadFeedback();
+
+        } catch (error) {
+            console.error("Submission failed:", error);
+            showMessage(error.message || "Unable to submit feedback. Try again.", "error");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Submit Feedback";
+        }
+    });
 }
 
 document.addEventListener("DOMContentLoaded", loadFeedback);
